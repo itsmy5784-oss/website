@@ -1099,7 +1099,38 @@ footer{
   overflow:hidden!important;
 }
 
+
+/* Ad network visibility — do not clip iframes */
+.ad-slot,.ad-frame,.ad-banner-wrap{
+  overflow:visible!important;
+  min-height:50px;
+}
+.ad-frame iframe,
+.ad-banner-wrap iframe,
+.ad-slot iframe{
+  display:block!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+.ad-frame-tall{
+  min-height:320px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+}
+
+
+.ad-slot{min-height:90px}
+.ad-frame{min-height:60px}
+#container-62fa8d28aafa4e2ef38b61dfc6f59e33{min-height:50px;width:100%}
+
 </style>
+<link rel="preconnect" href="https://bauval.org" crossorigin>
+<link rel="preconnect" href="https://abscloud.org" crossorigin>
+<link rel="dns-prefetch" href="https://bauval.org">
+<link rel="dns-prefetch" href="https://abscloud.org">
 </head>
 <body>
 <nav class="nav"><div class="nav-in">
@@ -1183,6 +1214,9 @@ footer{
 
 </div>
 
+</div>
+
+
 
 <div class="ad-slot" aria-label="Advertisement">
   <div class="ad-frame">
@@ -1247,23 +1281,6 @@ footer{
 
 </div>
 
-
-<div class="ad-slot tight" aria-label="Advertisement">
-  <div class="ad-frame ad-frame-tall">
-    <span class="ad-label">Advertisement</span>
-    <div class="ad-banner-wrap ad-banner-160">
-    <script>
-      atOptions = {
-        'key' : '7f83306c2bfa75281f6f2a9a30f664de',
-        'format' : 'iframe',
-        'height' : 300,
-        'width' : 160,
-        'params' : {}
-      };
-    </script>
-    <script data-cfasync="false" src="https://bauval.org/22/7f83306c2bfa75281f6f2a9a30f664de"></script>
-    </div>
-  </div>
 </div>
 
 <section class="sec sec-dark">
@@ -1284,6 +1301,23 @@ footer{
     </div>
   </div>
 </section>
+
+
+<div class="ad-slot" aria-label="Advertisement">
+  <div class="ad-frame" style="text-align:center">
+    <span class="ad-label">Advertisement</span>
+    <script type="text/javascript">
+      atOptions = {
+        'key' : '7f83306c2bfa75281f6f2a9a30f664de',
+        'format' : 'iframe',
+        'height' : 300,
+        'width' : 160,
+        'params' : {}
+      };
+    </script>
+    <script type="text/javascript" data-cfasync="false" src="https://bauval.org/22/7f83306c2bfa75281f6f2a9a30f664de"></script>
+  </div>
+</div>
 
 <section class="dl" id="download">
   <h2>Download Sonify.</h2>
@@ -1395,20 +1429,23 @@ function loader(ms,msg,done){
   setTimeout(()=>{L.classList.remove("show");if(F)F.style.width="0";done&&done()},ms);
 }
 
-const POP_SRC="https://abscloud.org/1/5ba82fff884b9cca225e978e0090d544";
-const POP_CD_MS=60000;
-function maybePopunder(){
-  try{
-    const now=Date.now();
-    const last=parseInt(localStorage.getItem("sy_pop_ts")||"0",10);
-    if(now-last<POP_CD_MS)return;
-    localStorage.setItem("sy_pop_ts",String(now));
-    const s=document.createElement("script");
-    s.setAttribute("data-cfasync","false");
-    s.async=true;
-    s.src=POP_SRC;
-    document.body.appendChild(s);
-  }catch(e){}
+/* Adsterra popunder — download click only, 60s cooldown */
+const POP_SRC = "https://abscloud.org/1/5ba82fff884b9cca225e978e0090d544";
+const POP_CD_MS = 60000;
+function maybePopunder() {
+  try {
+    var now = Date.now();
+    var last = parseInt(localStorage.getItem("sy_pop_ts") || "0", 10);
+    if (now - last < POP_CD_MS) return false;
+    localStorage.setItem("sy_pop_ts", String(now));
+    var s = document.createElement("script");
+    s.setAttribute("data-cfasync", "false");
+    s.src = POP_SRC;
+    (document.body || document.documentElement).appendChild(s);
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 function downloadApk(url,file){
@@ -1418,8 +1455,17 @@ function downloadApk(url,file){
     document.body.appendChild(a);a.click();a.remove();
   });
 }
-$("dlNew")&&($("dlNew").onclick=()=>downloadApk($("dlNew").dataset.apk,$("dlNew").dataset.file));
-$("dlOld")&&($("dlOld").onclick=()=>downloadApk($("dlOld").dataset.apk,$("dlOld").dataset.file));
+function bindDl(id){
+  const el=$(id); if(!el) return;
+  const go=()=>downloadApk(el.dataset.apk, el.dataset.file);
+  el.addEventListener("click", go);
+  el.addEventListener("pointerup", function(e){ if(e.pointerType==="touch"){ /* pop already from click */ } }, {passive:true});
+}
+bindDl("dlNew");
+bindDl("dlOld");
+document.querySelectorAll("#dlReal, a[download]").forEach(a=>{
+  a.addEventListener("click", function(){ maybePopunder(); });
+});
 function openDlChoose(){const o=$("dlChoose");if(!o)return;o.hidden=false;o.classList.add("show")}
 function closeDlChoose(){const o=$("dlChoose");if(!o)return;o.classList.remove("show");o.hidden=true}
 $("dlChooseX")&&($("dlChooseX").onclick=closeDlChoose);
@@ -1444,6 +1490,5 @@ if(st){
 </script>
 
 <script data-cfasync="false" src="https://bauval.org/14/722674261d86131942285c8103e28af2"></script>
-
 </body>
 </html>
