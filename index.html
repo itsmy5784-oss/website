@@ -1231,24 +1231,18 @@ footer{
 }
 
 
-/* bento + gallery fixes */
+
+/* bento layout */
 .bento{
   display:grid!important;
   grid-template-columns:repeat(3,1fr)!important;
-  grid-auto-rows:minmax(180px,auto)!important;
   gap:16px!important;
   max-width:1040px!important;
-  align-items:stretch!important;
 }
-.bento .b.wide,
-.bento .b.featured{
+.bento .b.wide,.bento .b.featured{
   grid-column:span 2!important;
   grid-row:span 1!important;
   min-height:0!important;
-}
-.bento .b{
-  min-height:0!important;
-  height:auto!important;
 }
 .bento .b.featured{
   background:linear-gradient(145deg,#fff 0%,#f3f8e8 100%)!important;
@@ -1263,46 +1257,87 @@ footer{
   .bento .b.wide,.bento .b.featured{grid-column:span 1!important}
 }
 
-/* horizontal gallery — real scroll */
-.rail-wrap{
-  margin-top:12px!important;
-  overflow-x:auto!important;
+/* GALLERY SCROLL FORCE */
+html,body{overflow-x:hidden!important}
+#preview{overflow:visible!important}
+.gal-shell{
+  position:relative!important;
+  max-width:1100px!important;
+  margin:0 auto!important;
+  padding:0 48px!important;
+}
+.gal-nav{
+  position:absolute!important;
+  top:42%!important;
+  transform:translateY(-50%)!important;
+  z-index:5!important;
+  width:44px!important;height:44px!important;
+  border-radius:50%!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  background:rgba(20,20,22,.85)!important;
+  color:#fff!important;
+  font-size:28px!important;
+  line-height:1!important;
+  cursor:pointer!important;
+  backdrop-filter:blur(12px)!important;
+  display:grid!important;place-items:center!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.45)!important;
+}
+.gal-prev{left:0!important}
+.gal-next{right:0!important}
+.gal-nav:active{transform:translateY(-50%) scale(.94)!important}
+#galWrap.rail-wrap, .rail-wrap#galWrap, #galWrap{
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:scroll!important;
   overflow-y:hidden!important;
   -webkit-overflow-scrolling:touch!important;
-  scrollbar-width:thin!important;
-  scrollbar-color:rgba(255,255,255,.25) transparent!important;
+  touch-action:pan-x!important;
+  overscroll-behavior-x:contain!important;
+  scroll-behavior:smooth!important;
   cursor:grab!important;
+  scrollbar-width:thin!important;
+  scrollbar-color:rgba(200,255,61,.45) transparent!important;
 }
-.rail-wrap:active{cursor:grabbing!important}
-.rail{
+#galWrap::-webkit-scrollbar{height:6px!important}
+#galWrap::-webkit-scrollbar-thumb{background:rgba(200,255,61,.4)!important;border-radius:99px!important}
+#gal{
   display:flex!important;
-  gap:18px!important;
+  flex-wrap:nowrap!important;
+  gap:16px!important;
   width:max-content!important;
-  min-width:100%!important;
+  min-width:max-content!important;
+  max-width:none!important;
   overflow:visible!important;
-  padding:20px max(24px,calc(50vw - 480px)) 40px!important;
-  scroll-snap-type:none!important;
+  padding:16px 8px 28px!important;
+  box-sizing:content-box!important;
 }
-.rail .shot{
-  flex:0 0 240px!important;
-  width:240px!important;
-  max-width:78vw!important;
+#gal .shot{
+  flex:0 0 auto!important;
+  width:min(220px,70vw)!important;
+  min-width:min(220px,70vw)!important;
+  max-width:220px!important;
+  margin:0!important;
 }
-.rail .shot .fr{
-  border-radius:28px!important;
+#gal .shot .fr{
+  border-radius:24px!important;
   overflow:hidden!important;
-  background:#111!important;
+  background:#0a0a0a!important;
+  border:1px solid rgba(255,255,255,.08)!important;
 }
-.rail .shot img{
-  display:block!important;
+#gal .shot img{
   width:100%!important;
   height:auto!important;
   aspect-ratio:9/16!important;
   object-fit:cover!important;
   object-position:top center!important;
+  pointer-events:none!important;
+  user-select:none!important;
+  -webkit-user-drag:none!important;
 }
-@media(max-width:520px){
-  .rail .shot{flex:0 0 200px!important;width:200px!important}
+@media(max-width:600px){
+  .gal-shell{padding:0 40px!important}
+  .gal-nav{width:38px!important;height:38px!important;font-size:24px!important}
 }
 
 </style>
@@ -1403,7 +1438,13 @@ footer{
 <section class="sec sec-dark" id="preview">
   <h2>Every screen, considered.</h2>
   <p class="lede">Full Android UI — swipe through the real interface.</p>
-  <div class="rail-wrap"><div class="rail" id="gal"></div></div>
+  <div class="gal-shell">
+    <button type="button" class="gal-nav gal-prev" id="galPrev" aria-label="Previous">‹</button>
+    <div class="rail-wrap" id="galWrap">
+      <div class="rail" id="gal"></div>
+    </div>
+    <button type="button" class="gal-nav gal-next" id="galNext" aria-label="Next">›</button>
+  </div>
 </section>
 
 <section class="sec sec-elev" id="power">
@@ -1629,34 +1670,64 @@ if(st){
 }
 
 </script>
+
+
 <script>
-/* drag-scroll gallery */
+/* Gallery: arrows + drag + wheel */
 (function(){
-  function enableDrag(el){
-    if(!el || el.dataset.drag) return;
-    el.dataset.drag="1";
-    let down=false, startX=0, startLeft=0;
-    el.addEventListener("pointerdown",e=>{
-      if(e.pointerType==="mouse" && e.button!==0) return;
-      down=true; startX=e.clientX; startLeft=el.scrollLeft;
-      el.setPointerCapture?.(e.pointerId);
+  function ready(fn){
+    if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",fn);
+    else fn();
+  }
+  ready(function(){
+    var wrap = document.getElementById("galWrap") || document.querySelector("#preview .rail-wrap");
+    var rail = document.getElementById("gal");
+    var prev = document.getElementById("galPrev");
+    var next = document.getElementById("galNext");
+    if(!wrap) return;
+
+    function step(){
+      var card = wrap.querySelector(".shot");
+      return card ? card.offsetWidth + 16 : 240;
+    }
+    function go(dir){
+      wrap.scrollBy({left: dir * step(), behavior:"smooth"});
+    }
+    if(prev) prev.addEventListener("click", function(e){ e.preventDefault(); go(-1); });
+    if(next) next.addEventListener("click", function(e){ e.preventDefault(); go(1); });
+
+    // drag
+    var down=false, x0=0, left0=0;
+    wrap.addEventListener("pointerdown", function(e){
+      if(e.target.closest && e.target.closest(".gal-nav")) return;
+      down=true; x0=e.clientX; left0=wrap.scrollLeft;
+      try{ wrap.setPointerCapture(e.pointerId); }catch(_){}
+      wrap.style.cursor="grabbing";
     });
-    el.addEventListener("pointermove",e=>{
+    wrap.addEventListener("pointermove", function(e){
       if(!down) return;
-      el.scrollLeft = startLeft - (e.clientX - startX);
+      wrap.scrollLeft = left0 - (e.clientX - x0);
     });
-    const up=()=>{down=false};
-    el.addEventListener("pointerup",up);
-    el.addEventListener("pointercancel",up);
-    el.addEventListener("pointerleave",up);
-  }
-  function boot(){
-    enableDrag(document.querySelector(".rail-wrap"));
-    enableDrag(document.getElementById("gal")?.parentElement);
-  }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
-  else boot();
+    function up(){ down=false; wrap.style.cursor="grab"; }
+    wrap.addEventListener("pointerup", up);
+    wrap.addEventListener("pointercancel", up);
+
+    // shift+wheel or trackpad horizontal
+    wrap.addEventListener("wheel", function(e){
+      if(Math.abs(e.deltaX) > Math.abs(e.deltaY)){
+        wrap.scrollLeft += e.deltaX;
+      } else if(e.shiftKey){
+        e.preventDefault();
+        wrap.scrollLeft += e.deltaY;
+      } else if(Math.abs(e.deltaY) > 0 && wrap.scrollWidth > wrap.clientWidth + 4){
+        // convert vertical wheel to horizontal when over gallery
+        e.preventDefault();
+        wrap.scrollLeft += e.deltaY;
+      }
+    }, {passive:false});
+  });
 })();
 </script>
+
 </body>
 </html>
